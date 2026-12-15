@@ -367,13 +367,13 @@ static HEADERS: LazyLock<Headers> = LazyLock::new(|| {
         vary: HeaderName::from_static("vary"),
         credentials: h("access-control-allow-credentials", "true"),
         cors: [
-            h("access-control-allow-headers", "x-key, content-type"),
+            h("access-control-allow-headers", "x-key, content-type, x-min-txn"),
             h("access-control-allow-methods", "GET, POST, PUT, DELETE, OPTIONS"),
             h("access-control-max-age", "86400"),
             // Ключ ответа обязан быть ВИДИМ кросс-доменному JS: без expose-headers
             // браузер отдаёт из `x-key` только safelisted-заголовки, клиент не может
             // декодировать кадр.
-            h("access-control-expose-headers", "x-key"),
+            h("access-control-expose-headers", "x-key, x-repl-txn, x-repl-stale"),
         ],
     }
 });
@@ -762,7 +762,7 @@ mod tests {
         with_cors(&req_with_origin("https://api.kuma.pics"), &mut headers);
         assert_eq!(headers.get("access-control-allow-origin").unwrap(), "https://api.kuma.pics");
         assert_eq!(headers.get("access-control-allow-credentials").unwrap(), "true");
-        assert_eq!(headers.get("access-control-expose-headers").unwrap(), "x-key");
+        assert_eq!(headers.get("access-control-expose-headers").unwrap(), "x-key, x-repl-txn, x-repl-stale");
         assert_eq!(headers.get("vary").unwrap(), "origin");
     }
 
@@ -782,7 +782,7 @@ mod tests {
             with_cors(&req_with_origin(o), &mut headers);
             assert_eq!(headers.get("access-control-allow-origin").unwrap(), "*", "{o}");
             assert!(headers.get("access-control-allow-credentials").is_none(), "{o}");
-            assert_eq!(headers.get("access-control-expose-headers").unwrap(), "x-key");
+            assert_eq!(headers.get("access-control-expose-headers").unwrap(), "x-key, x-repl-txn, x-repl-stale");
         }
         // dev-фронт: открытые методы доступны без кук
         let mut headers = HeaderMap::new();
